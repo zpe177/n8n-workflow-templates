@@ -1,0 +1,4 @@
+name,email,amount,date
+ Alice ,ALICE@Example.com,"$1,200.50",2026/12/01
+Alice,alice@example.com,1200.50,2026-12-01
+Bob,not-an-email,abc,32/13/2026

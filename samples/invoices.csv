@@ -1,0 +1,4 @@
+invoice,client,email,amount,due,paid
+INV-1001,Acme Studio,ap@acme.example,450,2026-12-10,false
+INV-1002,Beta Retail,finance@beta.example,1280,2026-11-20,false
+INV-1003,Gamma Labs,ops@gamma.example,300,2026-12-01,true
