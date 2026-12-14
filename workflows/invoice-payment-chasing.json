@@ -1,0 +1,61 @@
+{
+  "name": "Invoice Payment Chasing (3-stage drafts)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-1",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Invoice payment chasing — synthetic sample data, replace with your sheet/CRM rows.\n// Output: one item per unpaid invoice with a ready-to-send reminder draft.\n// Stages: gentle (1-7d overdue), formal (8-30d), final (>30d). Nothing is sent automatically.\nconst invoices = [\n  { invoice: 'INV-1001', client: 'Acme Studio', email: 'ap@acme.example', amount: 450, due: '2026-12-10', paid: false },\n  { invoice: 'INV-1002', client: 'Beta Retail', email: 'finance@beta.example', amount: 1280, due: '2026-11-20', paid: false },\n  { invoice: 'INV-1003', client: 'Gamma Labs', email: 'ops@gamma.example', amount: 300, due: '2026-12-01', paid: true },\n];\nconst today = new Date();\nconst dayMs = 86400000;\nreturn invoices.filter(i => !i.paid).map(i => {\n  const overdue = Math.floor((today - new Date(i.due)) / dayMs);\n  const stage = overdue > 30 ? 'final' : overdue > 7 ? 'formal' : 'gentle';\n  const tone = {\n    gentle: `Hi ${i.client}, a friendly reminder that invoice ${i.invoice} ($${i.amount}) was due ${i.due}. Could you confirm the payment date? Thank you.`,\n    formal: `Hello ${i.client}, invoice ${i.invoice} ($${i.amount}, due ${i.due}) is now ${overdue} days overdue. Please arrange payment or tell us if anything is blocking it.`,\n    final: `Hello ${i.client}, invoice ${i.invoice} ($${i.amount}, due ${i.due}) remains unpaid after ${overdue} days. Please pay this week or contact us to agree a plan.`,\n  }[stage];\n  return { json: { ...i, daysOverdue: overdue, stage, reminderDraft: tone, status: 'draft-ready' } };\n});"
+      },
+      "id": "code-1",
+      "name": "Process",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Invoice payment chasing\nReplace the sample invoices in the Code node with rows from your sheet.\nOutput is drafts only — review before sending. Stages: gentle / formal / final by days overdue.",
+        "height": 220,
+        "width": 420
+      },
+      "id": "note-1",
+      "name": "How to use",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -220
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Process",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

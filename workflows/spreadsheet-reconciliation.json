@@ -1,0 +1,61 @@
+{
+  "name": "Spreadsheet Reconciliation (two exports)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-1",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Spreadsheet reconciliation — compare two exports by invoice reference.\n// Replace the two sample arrays with rows from Spreadsheet File / Google Sheets nodes.\n// Output classes: matched, amount-mismatch, only-in-a, only-in-b. Source rows are kept.\nconst a = [ // e.g. your accounting export\n  { ref: 'INV-1', amount: 100.00, row: 2 }, { ref: 'INV-2', amount: 250.50, row: 3 },\n  { ref: 'INV-3', amount: 80.00, row: 4 },\n];\nconst b = [ // e.g. supplier statement\n  { ref: 'INV-1', amount: 100.00, row: 2 }, { ref: 'INV-2', amount: 255.50, row: 3 },\n  { ref: 'INV-4', amount: 60.00, row: 4 },\n];\nconst byRef = new Map(b.map(x => [x.ref, x]));\nconst out = [];\nfor (const x of a) {\n  const y = byRef.get(x.ref);\n  if (!y) out.push({ ref: x.ref, class: 'only-in-a', amountA: x.amount, rowA: x.row });\n  else if (Math.abs(x.amount - y.amount) > 0.005)\n    out.push({ ref: x.ref, class: 'amount-mismatch', amountA: x.amount, amountB: y.amount, diff: +(x.amount - y.amount).toFixed(2), rowA: x.row, rowB: y.row });\n  else out.push({ ref: x.ref, class: 'matched', amount: x.amount, rowA: x.row, rowB: y.row });\n  byRef.delete(x.ref);\n}\nfor (const y of byRef.values()) out.push({ ref: y.ref, class: 'only-in-b', amountB: y.amount, rowB: y.row });\nreturn out.map(json => ({ json }));"
+      },
+      "id": "code-1",
+      "name": "Process",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Spreadsheet reconciliation\nFeed two exports (accounting vs supplier statement). Every exception keeps its source row.\nClasses: matched, amount-mismatch, only-in-a, only-in-b.",
+        "height": 220,
+        "width": 420
+      },
+      "id": "note-1",
+      "name": "How to use",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -220
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Process",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

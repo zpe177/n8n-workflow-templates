@@ -1,0 +1,61 @@
+{
+  "name": "Data Cleaning Pipeline (dedupe + exceptions)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-1",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Data cleaning pipeline — dedupe, normalize, flag exceptions. Never silently deletes:\n// duplicates and bad rows come out flagged with their source row number.\nconst rows = [\n  { name: ' Alice ', email: 'ALICE@Example.com', amount: '$1,200.50', date: '2026/12/01', row: 2 },\n  { name: 'Alice', email: 'alice@example.com', amount: '1200.50', date: '2026-12-01', row: 3 },\n  { name: 'Bob', email: 'not-an-email', amount: 'abc', date: '32/13/2026', row: 4 },\n];\nconst seen = new Set();\nreturn rows.map(r => {\n  const email = String(r.email || '').trim().toLowerCase();\n  const amount = Number(String(r.amount).replace(/[$,]/g, ''));\n  const issues = [];\n  if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) issues.push('invalid-email');\n  if (!Number.isFinite(amount)) issues.push('invalid-amount');\n  const key = email + '|' + amount;\n  const duplicate = seen.has(key); seen.add(key);\n  if (duplicate) issues.push('duplicate-of-earlier-row');\n  return { json: { name: String(r.name).trim(), email, amount: Number.isFinite(amount) ? amount : null,\n                   sourceRow: r.row, issues, status: issues.length ? 'exception' : 'clean' } };\n});"
+      },
+      "id": "code-1",
+      "name": "Process",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Data cleaning\nDedupes and normalizes email/amount, flags invalid rows instead of deleting them.\nCheck the `issues` field on every output item.",
+        "height": 220,
+        "width": 420
+      },
+      "id": "note-1",
+      "name": "How to use",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -220
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Process",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
